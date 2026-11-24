@@ -1,0 +1,9 @@
+event: text
+data: {"text":"下一场考试是高等数学（样例），时间为2026-11-25 09:00-11:00，地点为教学楼 A101。"}
+
+event: component
+data: {"version":1,"type":"exam_card","data":{"name":"高等数学（样例）","time":"2026-11-25 09:00-11:00","location":"教学楼 A101"}}
+
+event: done
+data: {"code":"ok"}
+

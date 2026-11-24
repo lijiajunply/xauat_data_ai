@@ -1,0 +1,9 @@
+event: text
+data: {"text":"联调样例。先在测试系统挂失校园卡，再到样例服务窗口办理补卡。\n原文《校园卡挂失与补办（联调样例）》\nhttp://127.0.0.1:8080/zh/wiki/%E8%81%94%E8%B0%83%E6%A0%B7%E4%BE%8B/%E6%A0%A1%E5%9B%AD%E5%8D%A1"}
+
+event: component
+data: {"version":1,"type":"wiki_source_card","data":{"title":"校园卡挂失与补办（联调样例）","summary":"联调样例。先在测试系统挂失校园卡，再到样例服务窗口办理补卡。","url":"http://127.0.0.1:8080/zh/wiki/%E8%81%94%E8%B0%83%E6%A0%B7%E4%BE%8B/%E6%A0%A1%E5%9B%AD%E5%8D%A1"}}
+
+event: done
+data: {"code":"ok","wikiTopic":"校园卡"}
+

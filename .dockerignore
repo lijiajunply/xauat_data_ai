@@ -1,0 +1,14 @@
+.git
+bin
+dist
+tmp
+xauat_data_ai
+coverage.out
+**/.env
+**/.env.*
+**/*.env
+**/*.pem
+**/*.key
+**/*.crt
+**/*.tar
+**/*.tar.gz

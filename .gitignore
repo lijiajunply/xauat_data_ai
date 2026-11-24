@@ -1,0 +1,11 @@
+/xauat_data_ai
+/.env
+/.env.*
+/*.pem
+/*.key
+/coverage.out
+/bin/
+/dist/
+/tmp/
+/*.env
+/*.crt
