@@ -1,0 +1,10 @@
+# COMPOSE_TLS=1 ./build_from_ghcr.sh 时叠加，文件须允许 UID 65532 读取。
+services:
+  xauat_data_ai:
+    volumes:
+      - type: bind
+        source: ./certs
+        target: /run/tls
+        read_only: true
+        bind:
+          create_host_path: false

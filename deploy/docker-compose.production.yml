@@ -1,0 +1,16 @@
+services:
+  xauat_data_ai:
+    image: ${IMAGE:?请设置 IMAGE 为 CI 发布的镜像地址}
+    container_name: xauat_data_ai
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      LISTEN_ADDR: :8080
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

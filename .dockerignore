@@ -12,3 +12,4 @@ coverage.out
 **/*.crt
 **/*.tar
 **/*.tar.gz
+deploy/certs

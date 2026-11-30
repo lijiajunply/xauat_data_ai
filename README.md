@@ -118,6 +118,61 @@ docker load -i dist/xauat-data-ai-linux-amd64.tar
 
 真实模式通过 `docker run --env-file` 注入配置。启用服务端 TLS 时，将证书和私钥只读挂载到容器，设置容器内的 `TLS_CERT_FILE` 和 `TLS_KEY_FILE`，并确保运行用户 `65532` 可读取它们。
 
+## CI/CD 与服务器部署
+
+沿用 Luminous 的镜像发布流程：PR 到 `main` 时运行 `go vet ./...` 和 `go test ./...`；推送到 `main` 或在 `main` 手动触发 Actions 时，测试通过后构建并推送镜像。GHCR 地址为 `ghcr.io/lijiajunply/xauat_data_ai`（由仓库名自动生成），每次发布包含完整提交 SHA 标签和 `latest`。服务器手动执行拉取部署，不会在 CI 中自动重启。
+
+工作流位于 `.github/workflows/build-image.yml`，使用 `GITHUB_TOKEN` 发布 GHCR，使用 BuildKit/GitHub Actions 缓存。若仓库已有关联的同名 Package，需允许该仓库写入 Package。
+
+需要和 Luminous 一样双推国内镜像仓库时，在 GitHub 仓库的 Settings → Secrets and variables → Actions 配置：
+
+| 类型 | 名称 | 示例或用途 |
+| --- | --- | --- |
+| Variable | `MIRROR_REGISTRY` | `ccr.ccs.tencentyun.com` |
+| Variable | `MIRROR_NAMESPACE` | 自己的 TCR 命名空间 |
+| Secret | `MIRROR_USERNAME` | 镜像仓库用户名 |
+| Secret | `MIRROR_PASSWORD` | 镜像仓库密码 |
+
+两个 Variable 都设置后才启用双推；国内镜像仓库的仓库名同样为 `xauat_data_ai`。
+
+服务器需要 Docker、Compose v2、Bash 和 curl。将 `deploy/` 目录复制到服务器，创建配置后部署：
+
+~~~sh
+cd deploy
+cp .env.example .env
+# 编辑 .env；默认 sample 可先验证部署，再配置 live 模式。
+./build_from_ghcr.sh
+# 生产发布建议指定完整 SHA，回滚也可以传入历史 SHA 或镜像摘要。
+./build_from_ghcr.sh ghcr.io/lijiajunply/xauat_data_ai:<完整提交SHA>
+~~~
+
+私有仓库可先 `docker login ghcr.io`（GHCR 使用含 `read:packages` 权限的凭据），或传入 `PULL_USERNAME` 和 `PULL_TOKEN`，脚本通过标准输入登录并在退出时登出。需要保留已有 Docker 登录状态时，使用预先登录的方式。
+
+国内镜像拉取可直接传入完整镜像地址，也可设置默认镜像来源；脚本参数由 shell 环境传入，`deploy/.env` 用于应用配置：
+
+~~~sh
+MIRROR_REGISTRY=ccr.ccs.tencentyun.com MIRROR_NAMESPACE=你的命名空间 ./build_from_ghcr.sh
+# USE_GHCR=1 强制使用默认 GHCR 地址；显式 IMAGE 或位置参数始终优先。
+APP_PORT=18080 ./build_from_ghcr.sh
+~~~
+
+默认发布到宿主机 `127.0.0.1:8080`，由宿主机反向代理访问。需要外部直接访问时设置 `APP_BIND=0.0.0.0`。容器内监听固定为 `:8080`。部署脚本先校验配置、拉取镜像，再更新容器，最多等待 `READY_TIMEOUT` 秒（默认 60）检查 `/healthz`。支持 `sh build_from_ghcr.sh`。同名旧容器由 `docker run` 创建时，确认后使用 `TAKE_OVER=1` 接管；属于其他 Compose project 时需设置 `COMPOSE_PROJECT_NAME` 沿用它。
+
+脚本会为旧镜像保留本地回滚标签并输出回滚命令，因此即使先前使用 `latest` 也能找回原镜像。回滚时沿用发布时的 `APP_PORT`、`APP_BIND`、`COMPOSE_TLS` 等参数；这只回滚镜像，应用配置和证书由服务器单独管理。就绪检查失败时脚本输出日志、返回非零状态，并提供旧镜像回滚命令。
+
+启用 Go 服务端 TLS 时，把证书放入 `deploy/certs/` 并确保 UID `65532` 可读取，在 `deploy/.env` 中设置以下路径，再叠加 TLS 配置：
+
+~~~dotenv
+TLS_CERT_FILE=/run/tls/fullchain.pem
+TLS_KEY_FILE=/run/tls/privkey.pem
+~~~
+
+~~~sh
+COMPOSE_TLS=1 ./build_from_ghcr.sh ghcr.io/lijiajunply/xauat_data_ai:<完整提交SHA>
+~~~
+
+证书目录只读挂载到 `/run/tls`。脚本自动检测 HTTP/HTTPS；HTTPS 健康探测跳过证书校验，仅用于宿主机到容器的就绪检查。真实考试仍按上文要求完成验证并让 TLS 到达 Go 服务。`.env`、证书和私钥不会进入 Git 或镜像构建上下文。原有 `build.sh` / `make package` 继续用于本地源码打包和 tar 导出。
+
 ## 验证
 
 ~~~sh
